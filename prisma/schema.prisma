@@ -261,6 +261,7 @@ enum NotificationEventType {
   JOB_CREATED
   JOB_READY
   JOB_RETURN
+  JOB_DELIVERED
 }
 
 enum NotificationChannel {
@@ -290,6 +291,8 @@ model NotificationSettings {
   jobCreatedEnabled   Boolean              @default(true)
   jobReadyEnabled     Boolean              @default(true)
   jobReturnEnabled    Boolean              @default(true)
+  jobDeliveredEnabled Boolean              @default(true)
+  googleReviewUrl     String?              @default("https://g.page/r/CaQDcAJaj-R5EBM/review")
   trackingLinkEnabled Boolean              @default(true)
   provider            WhatsAppProviderType @default(meta)
   apiUrl              String?

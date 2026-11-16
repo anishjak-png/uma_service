@@ -30,6 +30,8 @@ export function getAppUrl(): string {
   return resolveAppUrl();
 }
 
+export const GOOGLE_REVIEW_URL = "https://g.page/r/CaQDcAJaj-R5EBM/review";
+
 export const MAX_PRODUCT_PHOTOS = 3;
 export const MAX_WARRANTY_CARD_PHOTOS = 2;
 /** Product and warranty-card photos are removed this many days after delivery. */

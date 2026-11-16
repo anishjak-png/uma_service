@@ -17,6 +17,7 @@ export async function processNotificationEvent(
     case "JOB_CREATED":
     case "JOB_READY":
     case "JOB_RETURN":
+    case "JOB_DELIVERED":
       return sendWhatsAppNotification({ jobId, eventType: type, manual });
     default:
       return { sent: false, skipped: true, error: `Unsupported event: ${type}` };

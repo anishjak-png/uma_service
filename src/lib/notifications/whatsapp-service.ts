@@ -52,6 +52,8 @@ function isEventEnabled(
       return settings.jobReadyEnabled;
     case "JOB_RETURN":
       return settings.jobReturnEnabled;
+    case "JOB_DELIVERED":
+      return settings.jobDeliveredEnabled;
     default:
       return false;
   }
@@ -294,8 +296,16 @@ export async function sendWhatsAppNotification(params: {
       };
     }
 
-    if (eventType === "JOB_READY" && (await hasAutomatedSend(jobId, eventType))) {
-      logNotificationSkip("Ready notification already sent for this job", {
+    const alreadySentAutomatically =
+      (eventType === "JOB_READY" ||
+        (eventType === "JOB_DELIVERED" && !manual)) &&
+      (await hasAutomatedSend(jobId, eventType));
+    if (alreadySentAutomatically) {
+      const reason =
+        eventType === "JOB_DELIVERED"
+          ? "Delivered notification already sent for this job"
+          : "Ready notification already sent for this job";
+      logNotificationSkip(reason, {
         jobId,
         eventType,
       });
@@ -308,13 +318,13 @@ export async function sendWhatsAppNotification(params: {
           recipient: mobile,
           provider: settings.provider,
           manual: false,
-          error: "Ready notification already sent for this job",
+          error: reason,
         },
       });
       return {
         sent: false,
         skipped: true,
-        error: "Ready notification already sent for this job",
+        error: reason,
         logId: log.id,
       };
     }
@@ -441,6 +451,8 @@ export function inferEventTypeFromJobStatus(
       return "JOB_READY";
     case "Return":
       return "JOB_RETURN";
+    case "Delivered":
+      return "JOB_DELIVERED";
     default:
       return null;
   }

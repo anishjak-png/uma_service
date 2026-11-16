@@ -525,7 +525,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
       const statusSendsWhatsApp =
         (statusChange === "Ready" && !existing.readyAt) ||
-        statusChange === "Return";
+        statusChange === "Return" ||
+        statusChange === "Delivered";
 
       if (statusChange === "Ready" && !existing.readyAt) {
         after(async () => {
@@ -535,6 +536,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       if (statusChange === "Return") {
         after(async () => {
           await dispatchNotificationEventAsync({ type: "JOB_RETURN", jobId });
+        });
+      }
+      if (statusChange === "Delivered") {
+        after(async () => {
+          await dispatchNotificationEventAsync({ type: "JOB_DELIVERED", jobId });
         });
       }
       if (customerMobileCorrected && !statusSendsWhatsApp) {

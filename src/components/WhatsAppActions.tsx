@@ -17,7 +17,8 @@ export function WhatsAppActions({ jobId, jobStatus, compact = false }: WhatsAppA
     jobStatus === "Pending" ||
     jobStatus === "WaitingForCustomerApproval" ||
     jobStatus === "Ready" ||
-    jobStatus === "Return";
+    jobStatus === "Return" ||
+    jobStatus === "Delivered";
 
   async function sendWhatsApp() {
     setSending(true);
@@ -59,7 +60,7 @@ export function WhatsAppActions({ jobId, jobStatus, compact = false }: WhatsAppA
     if (compact) return null;
     return (
       <p className="text-xs text-slate-500">
-        WhatsApp messages are not configured for Delivered jobs.
+        WhatsApp messages are not configured for this job status.
       </p>
     );
   }

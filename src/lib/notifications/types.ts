@@ -10,6 +10,7 @@ export const NOTIFICATION_EVENT_TYPES: NotificationEventType[] = [
   "JOB_CREATED",
   "JOB_READY",
   "JOB_RETURN",
+  "JOB_DELIVERED",
 ];
 
 export type NotificationEventPayload = {
@@ -23,6 +24,8 @@ export type NotificationSettingsDto = {
   jobCreatedEnabled: boolean;
   jobReadyEnabled: boolean;
   jobReturnEnabled: boolean;
+  jobDeliveredEnabled: boolean;
+  googleReviewUrl: string | null;
   trackingLinkEnabled: boolean;
   provider: WhatsAppProviderType;
   apiUrl: string | null;
@@ -61,6 +64,7 @@ export type TemplateVariables = {
   complaint: string;
   service_amount: string;
   tracking_link: string;
+  review_link: string;
 };
 
 export type MetaTemplateVariableFormat = "text" | "currency";

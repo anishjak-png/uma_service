@@ -1,5 +1,5 @@
 import type { NotificationEventType } from "@prisma/client";
-import { getAppUrl } from "@/lib/constants";
+import { getAppUrl, GOOGLE_REVIEW_URL } from "@/lib/constants";
 import { buildProductName } from "./job-context";
 import { toTrackingPathSlug } from "@/lib/jobs";
 import type {
@@ -15,7 +15,8 @@ export type MetaTemplateVariableKey =
   | "product_name"
   | "job_number"
   | "tracking_link"
-  | "service_amount";
+  | "service_amount"
+  | "review_link";
 
 export type MetaTemplateDefinition = {
   /** Approved Meta Cloud API template name */
@@ -35,6 +36,7 @@ export type MetaTemplateDefinition = {
  * uma_job_created_link  → 4 body variables: Customer Name, Product, Job Number, Tracking Link
  * uma_ready             → 4 body variables: Customer Name, Product, Job Number, Service Amount
  * uma_return            → 3 body variables: Customer Name, Product, Job Number
+ * uma_delivered         → 4 body variables: Customer Name, Product, Job Number, Google Review Link
  *
  * Test Connection uses Meta's built-in hello_world — not listed here.
  */
@@ -58,6 +60,16 @@ export const META_TEMPLATES: Record<
     eventType: "JOB_RETURN",
     variables: ["customer_name", "product_name", "job_number"],
   },
+  JOB_DELIVERED: {
+    name: "uma_delivered",
+    eventType: "JOB_DELIVERED",
+    variables: [
+      "customer_name",
+      "product_name",
+      "job_number",
+      "review_link",
+    ],
+  },
 };
 
 export const META_TEMPLATE_VARIABLE_LABELS: Record<
@@ -69,6 +81,7 @@ export const META_TEMPLATE_VARIABLE_LABELS: Record<
   job_number: "Job Number",
   tracking_link: "Tracking Link",
   service_amount: "Service Amount",
+  review_link: "Google Review Link",
 };
 
 export type MetaTemplateBuildResult =
@@ -130,6 +143,8 @@ function resolveMetaVariableValue(
       return job.serviceAmount.toLocaleString("en-IN", {
         maximumFractionDigits: 0,
       });
+    case "review_link":
+      return settings.googleReviewUrl?.trim() || GOOGLE_REVIEW_URL;
     default:
       return "";
   }

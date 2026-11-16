@@ -41,6 +41,16 @@ Job Card Number : {{job_number}}
 Kindly collect your product from UMA Traders.
 
 Thank you.`,
+
+  JOB_DELIVERED: `Dear {{customer_name}},
+
+Your {{product_name}} has been delivered.
+
+Job Card Number : {{job_number}}
+
+Thank you for choosing UMA TRADERS - SERVICE. Please share your experience on Google: {{review_link}}
+
+We appreciate your support.`,
 };
 
 export const TEMPLATE_VARIABLE_HINTS = [
@@ -50,4 +60,5 @@ export const TEMPLATE_VARIABLE_HINTS = [
   "{{complaint}}",
   "{{service_amount}}",
   "{{tracking_link}}",
+  "{{review_link}}",
 ] as const;

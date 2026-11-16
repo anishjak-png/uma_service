@@ -83,6 +83,7 @@ const AUTOMATED_EVENT_LABELS: Record<NotificationEventType, string> = {
   JOB_CREATED: "Job created",
   JOB_READY: "Ready for delivery",
   JOB_RETURN: "Return",
+  JOB_DELIVERED: "Delivered",
 };
 
 export type InboxThreadMessage = {

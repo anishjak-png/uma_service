@@ -1,4 +1,4 @@
-import { getAppUrl } from "@/lib/constants";
+import { getAppUrl, GOOGLE_REVIEW_URL } from "@/lib/constants";
 import { formatCurrency } from "@/lib/currency";
 import { toTrackingPathSlug } from "@/lib/jobs";
 import type {
@@ -34,6 +34,7 @@ export function buildTemplateVariables(
     complaint: job.complaint?.trim() ?? "",
     service_amount: formatCurrency(job.serviceAmount),
     tracking_link: trackingLink,
+    review_link: settings.googleReviewUrl?.trim() || GOOGLE_REVIEW_URL,
   };
 }
 

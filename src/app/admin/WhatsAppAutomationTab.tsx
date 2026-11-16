@@ -10,6 +10,8 @@ type Settings = {
   jobCreatedEnabled: boolean;
   jobReadyEnabled: boolean;
   jobReturnEnabled: boolean;
+  jobDeliveredEnabled: boolean;
+  googleReviewUrl: string | null;
   trackingLinkEnabled: boolean;
   provider: "meta" | "interakt" | "twilio" | "custom";
   apiUrl: string | null;
@@ -22,7 +24,7 @@ type Settings = {
 };
 
 type TemplateRow = {
-  eventType: "JOB_CREATED" | "JOB_READY" | "JOB_RETURN";
+  eventType: "JOB_CREATED" | "JOB_READY" | "JOB_RETURN" | "JOB_DELIVERED";
   body: string;
 };
 
@@ -30,6 +32,7 @@ const EVENT_LABELS: Record<TemplateRow["eventType"], string> = {
   JOB_CREATED: "Job Card Created",
   JOB_READY: "Ready For Delivery",
   JOB_RETURN: "Return",
+  JOB_DELIVERED: "Delivered",
 };
 
 const PROVIDERS = [
@@ -225,6 +228,28 @@ export function WhatsAppAutomationTab() {
             checked={settings.jobReturnEnabled}
             onChange={(v) => updateSettings("jobReturnEnabled", v)}
           />
+          <ToggleRow
+            label="Enable Delivered Message"
+            checked={settings.jobDeliveredEnabled}
+            onChange={(v) => updateSettings("jobDeliveredEnabled", v)}
+          />
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">
+              Google review link
+            </label>
+            <input
+              type="url"
+              value={settings.googleReviewUrl ?? ""}
+              onChange={(e) =>
+                updateSettings("googleReviewUrl", e.target.value || null)
+              }
+              placeholder="https://g.page/r/your-shop/review"
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Sent in the delivered WhatsApp as the review link. Use the link from Google Business that opens the review page.
+            </p>
+          </div>
           <ToggleRow
             label="Enable Tracking Link"
             checked={settings.trackingLinkEnabled}
@@ -459,6 +484,13 @@ export function WhatsAppAutomationTab() {
                 rows={10}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs leading-relaxed"
               />
+              {template.eventType === "JOB_DELIVERED" && (
+                <p className="text-[11px] text-slate-500">
+                  Meta template name <span className="font-mono">uma_delivered</span>, language en.
+                  Body variables in order: customer name, product, job number, Google review link.
+                  Submit that template in Meta and wait for approval before this message can send.
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => saveTemplate(template.eventType, template.body)}
