@@ -13,7 +13,12 @@ export interface SessionData {
   deviceStatus?: DeviceStatus;
   technicianId?: string;
   technicianName?: string;
+  /** Last time the login cookie was renewed. Not a logout timer. */
+  sessionTouchedAt?: number;
 }
+
+/** Browsers cap a cookie at 400 days. The app renews it while the phone is in use. */
+export const SESSION_COOKIE_MAX_AGE = 60 * 60 * 24 * 400;
 
 export const sessionOptions: SessionOptions = {
   password: process.env.SESSION_SECRET ?? "fallback-dev-secret-min-32-characters!!",
@@ -23,7 +28,7 @@ export const sessionOptions: SessionOptions = {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: SESSION_COOKIE_MAX_AGE,
   },
 };
 
@@ -44,5 +49,6 @@ export async function clearSession(session: Awaited<ReturnType<typeof getSession
   session.deviceStatus = undefined;
   session.technicianId = undefined;
   session.technicianName = undefined;
+  session.sessionTouchedAt = undefined;
   await session.save();
 }

@@ -20,6 +20,8 @@ export async function GET() {
     return NextResponse.json({ isLoggedIn: false });
   }
 
+  let sessionChanged = false;
+
   if (session.deviceId) {
     const device = await prisma.staffDevice.findUnique({
       where: {
@@ -45,7 +47,7 @@ export async function GET() {
 
     if (session.deviceStatus !== device.status) {
       session.deviceStatus = device.status;
-      await session.save();
+      sessionChanged = true;
     }
 
     if (shouldTouchLastSeen) {
@@ -54,6 +56,12 @@ export async function GET() {
         data: { lastSeenAt: new Date() },
       });
     }
+  }
+
+  const dayMs = 24 * 60 * 60 * 1000;
+  if (sessionChanged || Date.now() - (session.sessionTouchedAt ?? 0) > dayMs) {
+    session.sessionTouchedAt = Date.now();
+    await session.save();
   }
 
   const payload: Record<string, unknown> = {
