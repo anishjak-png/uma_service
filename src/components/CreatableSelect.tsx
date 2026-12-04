@@ -18,6 +18,8 @@ interface CreatableSelectProps {
   /** When provided, skips the per-category lookup fetch. */
   options?: string[];
   onOptionsChange?: (category: LookupCategory, options: string[]) => void;
+  /** When false, existing options can be picked but new ones cannot be created. */
+  allowCreate?: boolean;
 }
 
 function useIsMobilePicker() {
@@ -40,12 +42,13 @@ export function CreatableSelect({
   value,
   onChange,
   required,
-  placeholder = "Select or add new",
+  placeholder,
   disabled = false,
   applianceType,
   onSelect,
   options: externalOptions,
   onOptionsChange,
+  allowCreate = true,
 }: CreatableSelectProps) {
   const [internalOptions, setInternalOptions] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
@@ -152,8 +155,10 @@ export function CreatableSelect({
   );
   const trimmedSearch = search.trim();
   const canAdd =
+    allowCreate &&
     trimmedSearch.length > 0 &&
     !options.some((o) => o.toLowerCase() === trimmedSearch.toLowerCase());
+  const emptyPlaceholder = placeholder ?? (allowCreate ? "Select or add new" : "Select");
 
   const panelContent = (
     <div className="flex min-h-0 flex-1 flex-col sm:block">
@@ -163,7 +168,7 @@ export function CreatableSelect({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search or type new..."
+          placeholder={allowCreate ? "Search or type new..." : "Search..."}
           className="flex h-10 w-full rounded-md border border-slate-300 px-3 py-2 text-base placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           onKeyDown={(e) => {
             if (e.key === "Enter" && canAdd) {
@@ -259,7 +264,7 @@ export function CreatableSelect({
         className="flex h-10 w-full items-center justify-between rounded-md border border-slate-300 bg-white px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
       >
         <span className={value ? "text-slate-900" : "text-slate-400"}>
-          {value || placeholder}
+          {value || emptyPlaceholder}
         </span>
         <span className="text-slate-400">▾</span>
       </button>

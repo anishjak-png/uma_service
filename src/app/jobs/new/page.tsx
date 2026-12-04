@@ -39,7 +39,7 @@ type LookupOptions = {
 };
 
 export default function NewJobPage() {
-  const { loaded: authLoaded } = useAuth();
+  const { loaded: authLoaded, role } = useAuth();
   const [lookupOptions, setLookupOptions] = useState<Record<string, string[]>>({
     appliance: [],
     brand: [],
@@ -904,6 +904,7 @@ export default function NewJobPage() {
               onSelect={handleApplianceSelect}
               options={lookupOptions.appliance}
               onOptionsChange={handleLookupOptionsChange}
+              allowCreate={role === "admin"}
               required
             />
 

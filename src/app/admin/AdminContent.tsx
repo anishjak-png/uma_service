@@ -2,7 +2,6 @@
 
 import { AdminTabs, AdminTab, AdminSettingsTab } from "@/components/AdminTabs";
 import { AppShell } from "@/components/AppShell";
-import { CreatableSelect } from "@/components/CreatableSelect";
 import { StatCard } from "@/components/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/components/AuthProvider";
@@ -170,22 +169,25 @@ export default function AdminContent() {
 function TechniciansTab() {
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [mappings, setMappings] = useState<Mapping[]>([]);
+  const [appliances, setAppliances] = useState<string[]>([]);
   const [loadError, setLoadError] = useState("");
   const [newTechName, setNewTechName] = useState("");
-  const [selectedAppliance, setSelectedAppliance] = useState("");
-  const [selectedTechId, setSelectedTechId] = useState("");
+  const [assigningType, setAssigningType] = useState<string | null>(null);
+  const [draftTechId, setDraftTechId] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
 
   const load = useCallback(async () => {
     setLoadError("");
     try {
-      const [techs, maps] = await Promise.all([
+      const [techs, maps, applianceOptions] = await Promise.all([
         fetchJson<Technician[]>("/api/technicians"),
         fetchJson<Mapping[]>("/api/appliance-technicians"),
+        fetchJson<Array<{ value: string }>>("/api/lookups?category=appliance"),
       ]);
       setTechnicians(techs);
       setMappings(maps);
+      setAppliances(applianceOptions.map((option) => option.value));
     } catch (error) {
       setLoadError(
         error instanceof Error ? error.message : "Failed to load technicians"
@@ -235,20 +237,34 @@ function TechniciansTab() {
     }
   }
 
-  async function saveMapping() {
-    if (!selectedAppliance || !selectedTechId) return;
-    await fetch("/api/appliance-technicians", {
+  async function assignTechnician(applianceType: string, technicianId: string) {
+    if (!technicianId) return;
+    const res = await fetch("/api/appliance-technicians", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        applianceType: selectedAppliance,
-        technicianId: selectedTechId,
-      }),
+      body: JSON.stringify({ applianceType, technicianId }),
     });
-    setSelectedAppliance("");
-    setSelectedTechId("");
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error ?? "Could not save routing");
+      return;
+    }
+    setAssigningType(null);
+    setDraftTechId("");
     load();
   }
+
+  const mappingByAppliance = new Map(
+    mappings.map((mapping) => [mapping.applianceType, mapping])
+  );
+  const routingNames = new Set(appliances);
+  for (const mapping of mappings) routingNames.add(mapping.applianceType);
+  const routingRows = [...routingNames].sort((a, b) => {
+    const aMapped = mappingByAppliance.has(a) ? 1 : 0;
+    const bMapped = mappingByAppliance.has(b) ? 1 : 0;
+    if (aMapped !== bMapped) return aMapped - bMapped;
+    return a.localeCompare(b);
+  });
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -346,52 +362,77 @@ function TechniciansTab() {
         <CardHeader>
           <CardTitle>Appliance Routing</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-2">
           <p className="text-xs text-slate-500">
-            New jobs auto-assign to the mapped technician.
+            Every product type and its default technician. New jobs auto-assign
+            to that technician.
           </p>
-          <CreatableSelect
-            category="appliance"
-            label="Appliance Type"
-            value={selectedAppliance}
-            onChange={setSelectedAppliance}
-          />
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Default Technician
-            </label>
-            <select
-              value={selectedTechId}
-              onChange={(e) => setSelectedTechId(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            >
-              <option value="">Select technician</option>
-              {technicians.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            onClick={saveMapping}
-            disabled={!selectedAppliance || !selectedTechId}
-            className="w-full rounded-md bg-emerald-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            Save Routing
-          </button>
-          {mappings.length > 0 && (
-            <div className="space-y-2 border-t border-slate-100 pt-4">
-              {mappings.map((m) => (
-                <div
-                  key={m.applianceType}
-                  className="flex justify-between text-sm text-slate-700"
-                >
-                  <span>{m.applianceType}</span>
-                  <span className="font-medium">{m.technician.name}</span>
-                </div>
-              ))}
-            </div>
+          {routingRows.length === 0 ? (
+            <p className="text-sm text-slate-500">No product types yet.</p>
+          ) : (
+            <ul className="space-y-2">
+              {routingRows.map((applianceType) => {
+                const mapping = mappingByAppliance.get(applianceType);
+                const isAssigning = assigningType === applianceType;
+                return (
+                  <li
+                    key={applianceType}
+                    className="rounded-md border border-slate-200 px-3 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 truncate text-sm font-medium text-slate-900">
+                        {applianceType}
+                      </p>
+                      {mapping && !isAssigning ? (
+                        <p className="shrink-0 text-xs font-medium text-slate-600">
+                          {mapping.technician.name}
+                        </p>
+                      ) : null}
+                    </div>
+                    {!mapping || isAssigning ? (
+                      <div className="mt-2 flex gap-2">
+                        <select
+                          value={isAssigning ? draftTechId : ""}
+                          onChange={(e) => {
+                            setAssigningType(applianceType);
+                            setDraftTechId(e.target.value);
+                          }}
+                          className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                        >
+                          <option value="">
+                            {mapping ? "Change technician" : "Add technician"}
+                          </option>
+                          {technicians.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={!draftTechId || assigningType !== applianceType}
+                          onClick={() => assignTechnician(applianceType, draftTechId)}
+                          className="shrink-0 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                        >
+                          {mapping ? "Save" : "Add"}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAssigningType(applianceType);
+                          setDraftTechId(mapping.technicianId);
+                        }}
+                        className="mt-1 text-xs font-medium text-emerald-700"
+                      >
+                        Change
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </CardContent>
       </Card>

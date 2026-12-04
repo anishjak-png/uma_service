@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth";
 import {
   addApplianceBrand,
   addApplianceComplaint,
@@ -48,6 +49,13 @@ export async function POST(request: NextRequest) {
 
   if (!value?.trim()) {
     return NextResponse.json({ error: "Value required" }, { status: 400 });
+  }
+
+  if (category === "appliance") {
+    const session = await requireAdmin();
+    if (!session) {
+      return NextResponse.json({ error: "Admin only" }, { status: 403 });
+    }
   }
 
   const option = await ensureLookupOption(category, value);
