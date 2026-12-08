@@ -80,8 +80,11 @@ export type TechnicianPerformanceRow = {
   inProgressJobs: number;
   openOther: number;
   serviceValue: number;
+  labourValue: number;
+  sparesValue: number;
   jobsWithValue: number;
   jobsMissingValue: number;
+  jobsMissingSplit: number;
   averageServiceValue: number | null;
   averageCompletionMs: number | null;
   medianCompletionMs: number | null;
@@ -102,8 +105,11 @@ export type PerformanceSummary = {
   inProgress: number;
   deleted: number;
   serviceValue: number;
+  labourValue: number;
+  sparesValue: number;
   jobsWithValue: number;
   jobsMissingValue: number;
+  jobsMissingSplit: number;
   averageCompletionMs: number | null;
   medianCompletionMs: number | null;
 };
@@ -328,6 +334,21 @@ function toPerformanceJob(job: SourceJob): PerformanceJob {
   };
 }
 
+function sumStoredSplit(jobs: PerformanceJob[]) {
+  let labourValue = 0;
+  let sparesValue = 0;
+  let jobsMissingSplit = 0;
+  for (const job of jobs) {
+    if (job.labour == null && job.spares == null) {
+      if (job.serviceValue != null) jobsMissingSplit += 1;
+      continue;
+    }
+    labourValue += job.labour ?? 0;
+    sparesValue += job.spares ?? 0;
+  }
+  return { labourValue, sparesValue, jobsMissingSplit };
+}
+
 function rowFromJobs(
   id: string,
   name: string,
@@ -345,6 +366,7 @@ function rowFromJobs(
     (sum, job) => sum + (job.serviceValue ?? 0),
     0
   );
+  const split = sumStoredSplit(jobs);
   const returned = jobs.filter((job) => job.returned).length;
   return {
     id,
@@ -368,8 +390,11 @@ function rowFromJobs(
       )
     ).length,
     serviceValue,
+    labourValue: split.labourValue,
+    sparesValue: split.sparesValue,
     jobsWithValue: valued.length,
     jobsMissingValue: jobs.length - valued.length,
+    jobsMissingSplit: split.jobsMissingSplit,
     averageServiceValue: valued.length ? serviceValue / valued.length : null,
     averageCompletionMs: average(times),
     medianCompletionMs: median(times),
@@ -402,6 +427,7 @@ function summarize(jobs: PerformanceJob[]): PerformanceSummary {
     inProgress: 0,
     deleted: 0,
     serviceValue: valued.reduce((sum, job) => sum + (job.serviceValue ?? 0), 0),
+    ...sumStoredSplit(jobs),
     jobsWithValue: valued.length,
     jobsMissingValue: jobs.length - valued.length,
     averageCompletionMs: average(times),

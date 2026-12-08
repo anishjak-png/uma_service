@@ -24,7 +24,10 @@ type Row = {
   returnedJobs: number;
   cancelledJobs: number;
   serviceValue: number;
+  labourValue: number;
+  sparesValue: number;
   jobsMissingValue: number;
+  jobsMissingSplit: number;
   averageServiceValue: number | null;
   averageCompletionMs: number | null;
   medianCompletionMs: number | null;
@@ -74,7 +77,10 @@ type Report = {
     inProgress: number;
     deleted: number;
     serviceValue: number;
+    labourValue: number;
+    sparesValue: number;
     jobsMissingValue: number;
+    jobsMissingSplit: number;
     averageCompletionMs: number | null;
     medianCompletionMs: number | null;
   };
@@ -385,7 +391,12 @@ export function TechnicianPerformanceReport() {
             <Kpi label="Not delivered" value={String(report.summary.notDelivered)} tone="text-amber-700" />
             <Kpi label="Pending" value={String(report.summary.pending)} tone="text-blue-700" />
             <Kpi label="Returned" value={String(report.summary.returned)} tone="text-orange-700" />
-            <Kpi label="Service value" value={rupees(report.summary.serviceValue)} tone="text-slate-900" />
+            <Kpi
+              label="Service value"
+              value={rupees(report.summary.serviceValue)}
+              detail={`Service ${rupees(report.summary.labourValue)} · Spares ${rupees(report.summary.sparesValue)}`}
+              tone="text-slate-900"
+            />
             <Kpi
               label="Avg bench time"
               value={formatDuration(report.summary.averageCompletionMs)}
@@ -400,7 +411,8 @@ export function TechnicianPerformanceReport() {
           <p className="text-xs text-slate-500">
             Median bench time {formatDuration(report.summary.medianCompletionMs)}.
             Deleted jobs excluded: {report.summary.deleted}. Jobs missing a service value:{" "}
-            {report.summary.jobsMissingValue}. In progress is not a stored status.
+            {report.summary.jobsMissingValue}. Jobs with a total but no labour/spares split:{" "}
+            {report.summary.jobsMissingSplit}. In progress is not a stored status.
             Returned can overlap with delivered when the same job was later closed.
           </p>
 
@@ -411,12 +423,20 @@ export function TechnicianPerformanceReport() {
               ))}
             </ChartCard>
             <ChartCard title="Service value">
+              <p className="text-[10px] text-slate-500">
+                <span className="text-emerald-700">Service</span>
+                {" · "}
+                <span className="text-sky-700">Spares</span>
+                {" · "}
+                <span className="text-slate-500">No split saved</span>
+              </p>
               {rows.map((row) => (
-                <Bar
+                <SplitBar
                   key={row.id}
                   label={row.name}
-                  valueLabel={rupees(row.serviceValue)}
-                  value={row.serviceValue}
+                  total={row.serviceValue}
+                  labour={row.labourValue}
+                  spares={row.sparesValue}
                   max={maxValue}
                 />
               ))}
@@ -493,6 +513,8 @@ export function TechnicianPerformanceReport() {
                     "Returned",
                     "Cancelled",
                     "Value",
+                    "Service",
+                    "Spares",
                     "Avg value",
                     "Avg time",
                     "Fastest",
@@ -509,7 +531,7 @@ export function TechnicianPerformanceReport() {
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={15} className="px-3 py-6 text-center text-slate-500">
+                    <td colSpan={17} className="px-3 py-6 text-center text-slate-500">
                       No jobs for this filter.
                     </td>
                   </tr>
@@ -533,6 +555,8 @@ export function TechnicianPerformanceReport() {
                       <td className="px-2 py-2">{row.returnedJobs}</td>
                       <td className="px-2 py-2">{row.cancelledJobs}</td>
                       <td className="px-2 py-2">{rupees(row.serviceValue)}</td>
+                      <td className="px-2 py-2">{rupees(row.labourValue)}</td>
+                      <td className="px-2 py-2">{rupees(row.sparesValue)}</td>
                       <td className="px-2 py-2">{rupees(row.averageServiceValue)}</td>
                       <td className="px-2 py-2">{formatDuration(row.averageCompletionMs)}</td>
                       <td className="px-2 py-2">{formatDuration(row.fastestMs)}</td>
@@ -650,11 +674,22 @@ export function TechnicianPerformanceReport() {
   );
 }
 
-function Kpi({ label, value, tone }: { label: string; value: string; tone: string }) {
+function Kpi({
+  label,
+  value,
+  tone,
+  detail,
+}: {
+  label: string;
+  value: string;
+  tone: string;
+  detail?: string;
+}) {
   return (
     <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2">
       <p className="text-[11px] font-medium text-slate-500">{label}</p>
       <p className={`text-lg font-bold leading-tight ${tone}`}>{value}</p>
+      {detail && <p className="mt-0.5 text-[10px] leading-snug text-slate-500">{detail}</p>}
     </div>
   );
 }
@@ -689,6 +724,37 @@ function Bar({
         <span className="block h-full rounded-full bg-emerald-600" style={{ width: `${width}%` }} />
       </span>
       <span className="text-slate-600">{valueLabel ?? value}</span>
+    </div>
+  );
+}
+
+function SplitBar({
+  label,
+  total,
+  labour,
+  spares,
+  max,
+}: {
+  label: string;
+  total: number;
+  labour: number;
+  spares: number;
+  max: number;
+}) {
+  const unsplit = Math.max(0, total - labour - spares);
+  const width = (amount: number) =>
+    max > 0 && amount > 0 ? `${(amount / max) * 100}%` : "0%";
+  return (
+    <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-2 gap-y-0.5 text-xs">
+      <span className="truncate text-slate-700">{label}</span>
+      <span className="flex h-2 overflow-hidden rounded-full bg-slate-100">
+        <span className="bg-emerald-600" style={{ width: width(labour) }} />
+        <span className="bg-sky-500" style={{ width: width(spares) }} />
+        <span className="bg-slate-300" style={{ width: width(unsplit) }} />
+      </span>
+      <span className="col-start-2 text-[10px] text-slate-600">
+        {rupees(total)} · Service {rupees(labour)} · Spares {rupees(spares)}
+      </span>
     </div>
   );
 }
